@@ -56,11 +56,11 @@ createChart(el, type, data, options)
         ▼
   new IChart(...)                  ── constructor
         │  echarts.init(container, theme)
-        │  chartRegistry.add(this)
         ├──► _apply()                       (initial render)
-        └──► installSentinel(...)           (auto-dispose on DOM detach)
+        ├──► setStatus(), installSentinel(), _syncAutoResize()
+        └──► chartRegistry.add(this)        (only after setup succeeds)
 
-  chart.update(data?, options?)    ── adapter.mergeData? folds data
+  chart.setData / appendData / patchData / updateOptions
         └──► _apply({ observedFrameMs, maxRaceGridRight })
 
   chart.setTheme(name)             ── pins name in options.theme; _applyThemeName
@@ -82,16 +82,27 @@ createChart(el, type, data, options)
         └── ecInstance.dispose()
 ```
 
+If setup throws, construction releases the resources it acquired and
+propagates the original error. The failed chart never joins the global
+registry, so later theme changes can still reach other charts.
+
+An update resolves its candidate data, options, and any staged chart type
+before replacing the current frame. A rejected candidate leaves the previous
+frame and its color lease active. If applying a resolved frame throws, the
+engine restores the last accepted inputs and attempts to repaint them before
+rethrowing. A global theme switch attempts every eligible chart and emits the
+theme notification before reporting any chart errors to the caller.
+
 ### Theme precedence
 
 `options.theme` (at creation or through `update`) and `chart.setTheme(name)`
-pin a chart (`_explicitTheme`). Global theme changes — `switchTheme()`,
+pin a chart (`_explicitTheme`) when the name is registered. Global theme changes — `switchTheme()`,
 `configure({ theme })`, attribute / media-query sync — only repaint charts
 without a pin; `switchTheme(name, { force: true })` overrides them for one
-call, and `chart.clearTheme()` removes the pin. Unknown theme names resolve
-to the active theme (`switchTheme()` ignores them with a one-time warning),
-so the ECharts theme, palette and tokens can never come from two different
-definitions.
+call, and `chart.clearTheme()` removes the pin. Requesting an unknown theme
+on a chart also removes the pin and uses the active global theme. Unknown
+names warn once. `switchTheme()` leaves the active theme unchanged when
+given an unknown name.
 
 ### What one `_apply()` does, in order
 
@@ -101,11 +112,12 @@ definitions.
 2. beginColorRender(this, theme) … resolveEChartsOption(...) … endColorRender(this)
      (try/finally — brackets the resolve in a color render session so the names
       it resolves under `consistentColors` become this chart's refcounted lease)
-     → { option, onInit?, notMerge? }
+     → { option, onInit?, notMerge? } with common options applied
 3. _legendSelection.prepare(option)    (hide native legend in custom selection mode)
 4. applyConfiguredFontFamilyToOption(option, fontFamily)
 5. _observeGridRight(option)            (race grid.right high-water mark)
 6. ecInstance.setOption(option, notMerge ?? true)
+     (selectively replace components with removed options on merged renders)
 7. _legendSelection.render(options)    (draw background-highlight legend overlay)
 8. _rebindAsyncTooltipDismiss(option)   (off prev `hideTip` listener → on new)
 9. _rebindEvents()                       (off prev options.events wrappers → on new)
@@ -115,6 +127,21 @@ definitions.
 ```
 
 Steps 10–12 are the cleanup lifecycle covered in [§4](#4-oninit-teardown-lifecycle).
+
+On merged renders, the engine uses ECharts `replaceMerge` for generated
+components whose options were removed. This clears stale titles, controls,
+and component settings while preserving animated series models. ECharts still
+merges raw components with matching explicit IDs according to its own rules.
+If a previously applied top-level animation option disappears from the
+resolved option, the engine rebuilds the option model to restore ECharts
+defaults. Race adapters always resolve both duration fields so that falling back
+to automatic timing can preserve the existing series models.
+The engine restores the theme background in place when a previously applied
+background override is cleared on a merged chart.
+The engine can clear the shared ARIA settings in place during a merge. Removing
+other native ARIA settings can rebuild the model to clear the old configuration.
+The engine restores the container's original `role` and `aria-label` when
+browser labeling is disabled or the chart is disposed.
 
 Step 2's `beginColorRender` / `endColorRender` bracket is the engine half of
 the **consistentColors name lease**: the names an adapter resolves (via
@@ -146,6 +173,7 @@ interface ChartAdapter {
   validate(data: ChartData): boolean;
   resolve(data: ChartData, options: ChartOptions, ctx?: RenderContext): ChartSetupResult;
   mergeData?(prev: ChartData, next: ChartData): ChartData;   // optional
+  appendData?(prev: ChartData, batch: XYData, maxPoints: number | undefined, options: ChartOptions): ChartData;
   clearOnThemeChange?: boolean;                              // optional
 }
 
@@ -161,9 +189,10 @@ interface ChartSetupResult {
 | `validate(data)` | adapter | every `resolve`, and as a guard before `mergeData` | Confirm the data shape; gate cross-frame merge. |
 | `resolve(...)` | adapter | every `_apply()` | Build the full ECharts `option` (+ optional `onInit` / `notMerge`). Pure: no `echarts.init`, no side effects. |
 | `onInit(instance)` | adapter | after `setOption`, **every** `_apply()` | Side effects on the live instance (listeners, observers, post-init `setOption` merges). May return a `ChartTeardown`. |
-| `notMerge` | adapter | step 5 of `_apply()` | `setOption(option, notMerge ?? true)`. Default `true` (full replace); set `false` to let ECharts animate across successive frames (bar/line `race`). |
-| `mergeData(prev, next)` | adapter | `update()` only, when **both** frames pass `validate` | Fold a partial patch into the prior frame (gauge / liquid-progress carry `max`/`label` forward). Omitted ⇒ replace wholesale. |
-| `clearOnThemeChange` | adapter | any effective theme change (`setTheme()`, `update({ theme })`, `switchTheme()`) | When `true`, engine calls `instance.clear()` before repainting (wordcloud's custom-series renderer needs it). |
+| `notMerge` | adapter | step 6 of `_apply()` | Default `true` (full replace); set `false` to let ECharts animate across successive frames (bar/line `race`). Removed component options can still trigger selective replacement. |
+| `mergeData(prev, next)` | adapter | `patchData()` when **both** frames pass `validate` | Fold a partial patch into the prior frame. Gauge and liquid-progress carry `max` and `label` forward. |
+| `appendData(prev, batch, maxPoints, options)` | adapter | `chart.appendData()` | Build the next frame without mutating the current data. The engine applies it with the usual update timing, validation, and rollback. |
+| `clearOnThemeChange` | adapter | any effective theme change (`setTheme()`, `updateOptions({ theme })`, `switchTheme()`) | When `true`, engine calls `instance.clear()` before repainting (wordcloud's custom-series renderer needs it). |
 
 **Engine-vs-adapter boundary:**
 
@@ -172,7 +201,7 @@ interface ChartSetupResult {
         │  type-agnostic engine: render loop, dims sampling, font guard,              │
         │  cleanup bookkeeping, registry/sentinel wiring                              │
         │                                                                             │
-        │   update() ─ getAdapter(type).mergeData? ──┐                                │
+        │   patchData / appendData ─ adapter hooks ──┐                                │
         │   setTheme() ─ getAdapter(type).clearOnThemeChange? ──┐                     │
         │   _apply() ─ resolveEChartsOption(type, ...) ─────────┼───┐                 │
         └───────────────────────────────────────────────────────┼───┼─────────────────┘
@@ -226,6 +255,10 @@ Guarantees:
 - **Returning nothing is fine.** `void` ⇒ the engine stores `null`; there's
   simply nothing to clean up that pass.
 
+Headless `renderChartToSVGString()` calls `onInit()` once after `setOption()`.
+Any returned teardown runs before the ECharts instance is disposed, including
+when SVG generation throws. A teardown error leaves the render outcome intact.
+
 ### Canonical implementation — `src/adapters/pie.ts`
 
 Pie's adaptive layout reads the live canvas size and re-flows on container
@@ -258,8 +291,8 @@ theme's closure) and on dispose. No instance state, no polling.
 
 - Create observers / listeners / timers inside `onInit`.
 - `return () => { /* disconnect / removeEventListener / clearInterval */ }`.
-- Guard every browser global with `typeof X !== 'undefined'` and early-return
-  a `void` teardown on the server.
+- Guard every browser global with `typeof X !== 'undefined'` and return early
+  when the effect requires a browser. Server-safe effects may return a teardown.
 - Call `applyConfiguredFontFamilyToOption(payload, getConfig().fontFamily)`
   before any **runtime** `chart.setOption(payload, ...)` you issue from inside
   `onInit` / an observer callback — the engine only injects font-family on the
@@ -286,7 +319,7 @@ theme's closure) and on dispose. No instance state, no polling.
 | Function | Purpose |
 |----------|---------|
 | `registerAdapter(type, adapter)` | Register/replace a type. Warns when shadowing a built-in (see below). |
-| `getAdapter(type)` | The adapter or `undefined` — how the engine consults `mergeData` / `clearOnThemeChange`. |
+| `getAdapter(type)` | The adapter or `undefined`. The engine uses it to look up `mergeData`, `appendData`, and `clearOnThemeChange`. |
 | `hasAdapter(type)` | Cheap pre-flight before `createChart` (avoids a try/catch around the engine throw). |
 | `listAdapters()` | All registered type strings (built-in + custom), in registration order. |
 | `unregisterAdapter(type)` | Remove a type; returns whether one existed. For tests / hot-reload. |
@@ -327,9 +360,8 @@ The lifecycle contract is what keeps `@bndynet/icharts/core` SSR-safe:
 - `resolve()` is pure and synchronous — `renderChartToSVGString` runs the full
   adapter pipeline headlessly with no DOM.
 - All browser-touching work is deferred into `onInit` (a callback that only
-  runs against a live instance) and guarded with `typeof`. On the server
-  `onInit` either isn't invoked (SSR render disposes immediately) or its
-  guards early-return a `void` teardown.
+  runs against a live instance) and guarded with `typeof`. The server invokes
+  the hook on a headless instance, so browser-only work must return early.
 - Nothing reachable from `core.ts` references `window` / `document` /
   `ResizeObserver` / etc. at module top level.
 
@@ -346,7 +378,7 @@ When a chart type needs the engine to do something special at runtime:
 - [ ] Is it a **side effect on the live instance** (listener, observer,
       timer, post-init merge)? → wire it in `onInit`, return a teardown.
       Nothing changes in `core.ts`.
-- [ ] Is it **data folding across `update()`**? → implement `mergeData(prev,
+- [ ] Is it **data folding across `patchData()`**? → implement `mergeData(prev,
       next)` on the adapter. The engine calls it when both frames pass
       `validate`.
 - [ ] Is it **a pre-repaint clear on theme switch**? → set

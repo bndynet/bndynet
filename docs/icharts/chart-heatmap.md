@@ -48,7 +48,14 @@ createChart(el, 'heatmap', data, {
 }
 ```
 
-`xAxis` / `yAxis` reuse the shared [`AxisOptions`](chart-options-common.md) shape (the `formatLabel` rich-text support applies, since both axes are category axes).
+`xAxis` / `yAxis` reuse the shared [`AxisOptions`](chart-xy.md#axis-ticks-and-grid-lines).
+Both axes are categorical and support `labelInterval` and rich-text
+`formatLabel`. Use `axisLine`, `axisTick`, and `axisLabel` to toggle axis
+elements independently, or `show: false` to hide an entire axis. By
+default, X categories run left to right, Y categories run
+top to bottom, and grid lines are hidden. Set `yAxis: { inverse: false }`
+to put the first row at the bottom or `splitLine: true` on either axis
+to show its grid lines. Cells stay attached to their categories.
 
 ### `HeatmapVisualMapOptions`
 

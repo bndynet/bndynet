@@ -147,7 +147,7 @@ createChart(el2, 'pie', [{ name: 'Profit', value: 30 }, { name: 'Revenue', value
 1. If switching **on**, it calls `resetColorMap()` so the ColorHub's
    internal palette index restarts at 0 — no leftover state from
    earlier runs.
-2. It walks `chartRegistry` and calls `update()` on every live chart
+2. It walks `chartRegistry` and calls `updateOptions({})` on every live chart
    so all of them re-resolve and re-render.
 
 ### Pre-binding names (sticky pins)
@@ -342,19 +342,19 @@ switchTheme('dark');
 `switchTheme` syncs ColorHub's current theme and calls `applyGlobalTheme` on
 every live chart in `chartRegistry` — no recreation needed. Charts that pin
 their own theme (`options.theme` at creation, `chart.setTheme(name)`, or
-`update(data, { theme })`) are skipped; pass `switchTheme(name, { force: true })`
+`updateOptions({ theme })`) are skipped; pass `switchTheme(name, { force: true })`
 to override them.
 
 Per-chart precedence is deliberate: `options.theme` wins over global switches,
 `configure({ theme })`, and DOM-attribute sync. `chart.clearTheme()` (or
-`update(undefined, { theme: undefined })`) unpins a chart; `chart.getTheme()`
+`updateOptions({ theme: undefined })`) unpins a chart; `chart.getTheme()`
 reports the theme it is actually rendering with.
 
 Unregistered theme names never mix two themes: `switchTheme('typo')` is a
-no-op (no state change, one console warning), and an unknown per-chart
-`theme` resolves to the **active** theme — so the ECharts theme, the palette
-and the UI tokens always come from the same definition. Register custom
-themes with `registerTheme()` first.
+no-op (no state change, one console warning). An unknown per-chart `theme`
+warns once and makes the chart follow the global theme, including after
+later switches. Register custom themes with `registerTheme()` before
+selecting them on a chart.
 
 ---
 

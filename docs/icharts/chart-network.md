@@ -34,7 +34,17 @@ links: [
 ]
 ```
 
-In the `default` (force) layout, `x` / `y` are used as initial positions and `fixed: true` locks a node in place while the simulation settles around it — useful for "anchor a few nodes, let the rest auto-layout". Need fully manual positions (no algorithm at all)? Use the `echarts` escape hatch: `options.echarts = { series: [{ layout: 'none' }] }` and provide `x` / `y` on every node.
+In the `default` (force) layout, `x` / `y` are initial positions and `fixed: true` anchors a node while the simulation places the rest. For a fully manual layout, provide `x` and `y` on every node and set `variant: 'manual'`. ECharts fits the supplied layout to the chart area.
+
+```ts
+createChart(el, 'network', {
+  nodes: [
+    { name: 'Gateway', x: 20, y: 40 },
+    { name: 'Worker', x: 160, y: 90 },
+  ],
+  links: [{ source: 'Gateway', target: 'Worker' }],
+}, { variant: 'manual' });
+```
 
 **Label density** — three orthogonal switches handle node-label clutter, each tackling a different failure mode:
 
@@ -59,13 +69,13 @@ Independently, the `circular` variant reserves body-edge space for label overflo
 
 ```ts
 {
-  // 'default' = force-directed simulation, 'circular' = nodes on a ring.
-  variant?: 'default' | 'circular';
+  // 'default' = force, 'circular' = ring, 'manual' = supplied positions.
+  variant?: 'default' | 'circular' | 'manual';
 
   // Interaction
   enablePan?: boolean;              // drag-to-pan, default: true
   enableZoom?: boolean;             // mouse-wheel zoom, default: false
-  draggable?: boolean;             // drag individual nodes, default: true for 'default', false for 'circular'
+  draggable?: boolean;             // drag individual nodes, default: true only for 'default'
 
   // Node rendering
   showNodeLabel?: boolean;         // master toggle for node labels, default: true

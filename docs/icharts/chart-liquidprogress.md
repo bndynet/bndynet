@@ -6,9 +6,10 @@
 { value: 72, max: 100, label: 'Storage' }
 ```
 
-`LiquidProgressData` matches gauge's single-metric shape and supports the same
-partial update merge behavior: `chart.update({ value })` keeps `max`/`label`
-from the previous frame unless explicitly provided.
+`LiquidProgressData` matches gauge's single-metric shape.
+`chart.patchData({ value })` updates the reading and
+keeps `max` and `label` from the previous frame. Include either key in
+the patch to override it.
 
 ## Options (`LiquidProgressChartOptions`)
 

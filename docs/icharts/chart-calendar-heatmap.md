@@ -17,7 +17,7 @@ const data: CalendarHeatmapData = [
 ];
 ```
 
-- `date` is any date-parseable string (`YYYY-MM-DD` recommended).
+- `date` is a date string accepted by ECharts, such as `2024-01-02`, `2024-1-2`, or `2024/1/2`. Use `YYYY-MM-DD` for clarity.
 - `value` drives the visualMap color and the tooltip magnitude.
 
 ## Quick example
@@ -48,7 +48,7 @@ All fields are optional. Common cross-cutting fields (`theme`, `title`, `padding
 
 ### Notes
 
-- **Range.** When `range` is omitted, the adapter uses the year of the earliest date (or the `[min, max]` span when the data crosses a year boundary), so the calendar always renders on a full grid.
+- **Range.** When `range` is omitted, the adapter parses the dates using the same rules as the calendar. It uses the full year when the dates fall in one year and the earliest-to-latest span when they cross a year boundary.
 - **Coloring.** Same pipeline as the cartesian heatmap: the resolved base color (via `colors` / `colorMap` / theme palette) is ramped through a continuous visualMap. The visualMap **bar is hidden by default** (cells still get their value-based color) — set `visualMap: { show: true }` to display it above the calendar. Missing days use the theme `surface` fill; cell dividers and weekday/month/year labels follow the theme.
 - **Tooltips.** The default sync tooltip prints `<marker> <date>: <value>`. Wire `tooltip.customHtml` (or `tooltip.appendHtml`) for a custom body — `ctx.kind === 'item'` gives you `name` (the date), `value`, and the painted `color`.
 - **Escape hatch.** Every ECharts calendar knob remains reachable through `options.echarts` (e.g. `options.echarts.calendar.splitLine`, `options.echarts.calendar.cellSize: ['auto', 20]`) — the adapter only assigns the structural defaults documented above.

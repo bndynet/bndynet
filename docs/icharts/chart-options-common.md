@@ -10,9 +10,74 @@ frame, and skips zero-sized layouts (such as `display: none` tabs or collapsed
 panels). Once the container reports a positive width and height, it resizes the
 ECharts instance and re-runs container-aware adapter sizing. Set
 `autoResize: false` to disable observation; you can also toggle it later with
-`chart.update(undefined, { autoResize: false })`. If `ResizeObserver` is not
+`chart.updateOptions({ autoResize: false })`. If `ResizeObserver` is not
 available, the engine listens for window resizes; call `chart.resize()` after
 container-only layout changes in that fallback environment.
+
+Assigning a new `<i-chart>.options` object replaces the previous component
+options, including clearing settings omitted from the new object. The
+imperative `chart.updateOptions(options)` method applies the supplied options
+as a shallow patch. Data methods accept the same patch under `{ options }`.
+Pass `undefined` for an individual setting to clear it.
+
+Set `animation: false` on any chart type to disable ECharts animation. Use
+`chart.updateOptions({ animation: true })` to enable it on a live chart, or
+pass `animation: undefined` to restore the chart's default. A raw
+`echarts.animation` value takes precedence.
+
+`animationDuration` controls entry transitions, including the first render.
+`animationDurationUpdate` controls transitions for existing chart elements on
+variants that animate between frames. Both accept finite, non-negative
+millisecond values. Use `0` to skip the
+corresponding transition, or omit the setting to use the chart's default.
+Raw ECharts durations take precedence, including explicit series-level
+overrides. For the race variants, see [race animation timing](chart-xy.md#race-animation-timing).
+
+```ts
+chart.updateOptions({ animationDuration: 250, animationDurationUpdate: 150 });
+chart.updateOptions({ animationDurationUpdate: undefined }); // restore default update timing
+```
+
+Plugin-specific motion keeps its own settings. ECharts-driven effects such
+as the liquid progress wave use ECharts keyframes, so the ECharts switch
+also controls their playback.
+
+#### Screen-reader descriptions
+
+Supply `aria` to enable browser chart labeling. For `createChart()`, pass it
+in the fourth argument. For `<i-chart>`, set it on the `options` property.
+
+```ts
+createChart(el, 'line', data, {
+  aria: { description: 'CPU usage over the past 60 seconds' },
+});
+```
+
+Use `aria: { enabled: true }` for an ECharts-generated description. Use
+`chart.updateOptions({ aria: { enabled: false } })` or clear `aria` to turn
+labeling off. Explicit `echarts.aria` settings take precedence. For SVG from
+`renderChartToSVGString()`, supply an accessible name where you embed it, for
+example using `alt` text on an `<img>`.
+
+#### Chart background
+
+`backgroundColor` sets the background for one chart, including SVG from
+`renderChartToSVGString()`. Use an ECharts-supported solid color such as
+`'#ffffff'`, `'rgba(30, 41, 59, 0.5)'`, or `'transparent'`. By default the
+chart uses its theme's `colors.background`, which is transparent in
+the built-in light and dark themes. An explicit `echarts.backgroundColor`
+takes precedence.
+
+```ts
+chart.updateOptions({ backgroundColor: 'transparent' });
+chart.updateOptions({ backgroundColor: undefined }); // restore the theme background
+
+const svg = renderChartToSVGString('line', data, { width: 640, height: 320 }, {
+  backgroundColor: '#ffffff',
+});
+```
+
+#### Option reference
 
 ```ts
 {
@@ -22,9 +87,17 @@ container-only layout changes in that fallback environment.
    * while they have zero size and resized when they become visible again.
    */
   autoResize?: boolean;
+  animation?: boolean;               // global ECharts animation switch
+  animationDuration?: number;        // entry animation duration in ms
+  animationDurationUpdate?: number;  // update animation duration in ms
+  aria?: {
+    enabled?: boolean;               // defaults to true when aria is supplied
+    description?: string;            // falls back to ECharts' generated description
+  };
 
   // Appearance
   theme?: string;                    // 'light' (default) | 'dark' | custom; pinned
+  backgroundColor?: string;          // defaults to the theme background
   /**
    * Chart title. Pass a plain string as shorthand, or a TitleOptions object
    * for full control over alignment, font size, and padding.
@@ -86,7 +159,7 @@ container-only layout changes in that fallback environment.
     enabled?: boolean;
     /** Format the tooltip header when using a time x-axis (line/bar/area). */
     dateFormat?: string;
-    /** Format each rendered value (axis-mode, pie slice, sankey/chord node/edge). */
+    /** Format each displayed value as plain text. Use the HTML hooks for markup. */
     formatValue?: (value: number | string, name: string) => string;
     /**
      * Replace the chart's default synchronous tooltip body with custom
@@ -184,7 +257,7 @@ container-only layout changes in that fallback environment.
 
   // Typed mouse-interaction handlers. Each receives a normalized
   // ChartEventContext (the same item/edge shape tooltip.customHtml gets)
-  // instead of raw ECharts params. Engine-bound; kept in sync across update().
+  // instead of raw ECharts params. Kept in sync across renders.
   events?: {
     onClick?: (ctx: ChartEventContext) => void;
     onDoubleClick?: (ctx: ChartEventContext) => void;
@@ -235,7 +308,7 @@ configured message, which takes precedence over the library default.
 > always land on a single data item. `data` is `undefined` when the hit wasn't
 > on a series item (legend, title, empty canvas) — use `componentType` and
 > `raw` for those. The engine binds these on the live instance and re-syncs
-> them on every `update()`, so passing new handlers replaces the old ones
+> them on every render. Passing new handlers to `updateOptions()` replaces the old ones
 > without stacking listeners; all are detached on `dispose()`. A throwing
 > handler is swallowed so it can't break ECharts' event dispatch. For events
 > not covered here (`legendselectchanged`, `datazoom`, …) use
@@ -250,7 +323,7 @@ configured message, which takes precedence over the library default.
 > a legend item then changes only its highlight, leaving chart data visible.
 > `mode` defaults to `'multiple'`; `'single'` highlights at most one name.
 > `selected?: string[]` supplies initial highlighted names (default `[]`), and
-> explicitly passing it in `update()` resets highlights. `onChange` receives
+> explicitly passing it to `updateOptions()` resets highlights. `onChange` receives
 > `{ name, active, selected }`. Names are original series, slice, or category
 > names, even when `formatLabel` changes the text. Highlights persist through
 > data updates, theme changes, and resize. Removed names are forgotten. Without

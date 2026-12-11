@@ -6,10 +6,10 @@
 { value: 72, max: 100, label: 'Score' }
 ```
 
-`chart.update()` on a gauge chart merges into the previous frame: omit
-`max` / `label` to keep them, include the key to override (`label: ''`
-clears the caption; `max: undefined` drops a custom max so the default
-`100` applies).
+Use `chart.patchData({ value })` to update the reading
+and keep the previous `max` and `label`. Include either key in the patch to
+override it. `label: ''` clears the caption, and `max: undefined` restores
+the default `100`.
 
 ## Options (`GaugeChartOptions`)
 
