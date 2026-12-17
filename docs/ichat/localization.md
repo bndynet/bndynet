@@ -45,7 +45,9 @@ chat.config = {
 
 The library intentionally ships **no i18n runtime** — translations come from your app (vue-i18n, i18next, …); you just fill in `config.labels`. Helpers are exported for advanced use: `resolveLabels({ locale, labels })`, `CHAT_LABELS_EN`, `CHAT_LABELS_ZH_CN` (and `resolveComposerLabels`, `COMPOSER_LABELS_*` from `@bndynet/ichat-input` for standalone composer use).
 
-`ChatLabels` sections: `composer` (placeholder, send/cancel/voice button labels + titles, listening overlay), `reasoning` (`thinking`, `reasoning`), `toolCall` (state labels, section headings, approve/reject), `todo` (title, progress, status and accessibility labels), `confirmation` (composer confirmation labels), `options` (composer option-form labels), `messages` (`empty`, `dismissError`, `scrollToLatest`), and `dateSeparator` (`today`, `yesterday`, `daysAgo(n)`, `older`).
+`ChatLabels` sections: `composer` (placeholder, send/cancel/voice button labels + titles, listening overlay, attachments), `reasoning` (`thinking`, `reasoning`), `toolCall` (state labels, section headings, approve/reject), `todo` (title, progress, status and accessibility labels), `confirmation` (composer confirmation labels), `options` (composer option-form labels), `messages` (`empty`, `dismissError`, `scrollToLatest`), and `dateSeparator` (`today`, `yesterday`, `daysAgo(n)`, `older`).
+
+Attachment overrides in `composer` are `attachFiles`, `pendingAttachments`, `removeAttachment`, `unnamedAttachment`, `attachmentTypeError`, `attachmentSizeError`, `attachmentCountError`, and `attachmentSendError`. Templates can place `{name}` where the filename belongs and `{limit}` where the size or count belongs. Standalone `<i-chat-input>` reads the same keys through `labels`.
 
 ## Plurals (`makeDaysAgo`)
 
