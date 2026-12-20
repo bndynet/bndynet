@@ -9,7 +9,7 @@ notion_url: 'https://app.notion.com/p/LangGraph-3211a3b433fe80019b62d5bd52b9e979
 [Open in Notion](https://app.notion.com/p/LangGraph-3211a3b433fe80019b62d5bd52b9e979)
 
 
-![image.png](/notion/2026-03-12-langgraph/dcf4481c78aa3163.png)
+![image.png](/notion/2026-03-12-langgraph/2ebe1ae00406a748.png)
 
 
 # LangGraph 架构原理与适用场景详解
