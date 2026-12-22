@@ -22,6 +22,13 @@ The first three packages are the **built-in** baseline — markdown, parts, tool
 
 ---
 
+## Requirements
+
+Node.js **26 or newer** is required for package installation and builds.
+Development and CI use **26.15.1 LTS**, pinned in `.nvmrc`. This raises the
+previous Node.js minimum: environments using Node.js 20, 22, or 24 must upgrade.
+Browser component APIs and automatic registration are unchanged.
+
 ## Install
 
 **Chat + all extension renderers:**
@@ -30,7 +37,7 @@ The first three packages are the **built-in** baseline — markdown, parts, tool
 npm install @bndynet/ichat @bndynet/ichat-renderers @bndynet/ichat-renderer-chart @bndynet/ichat-renderer-katex @bndynet/ichat-renderer-mermaid
 ```
 
-> The Mermaid renderer depends on Mermaid 12, which requires **Node.js >= 22.12** at install time and an **ES2024-capable browser** (Safari 17.4+). Mermaid is loaded on demand; when it cannot load, diagrams fall back to their source code block.
+> The Mermaid renderer depends on Mermaid 12 and requires an **ES2024-capable browser** (Safari 17.4+). Mermaid is loaded on demand; when it cannot load, diagrams fall back to their source code block.
 
 **Chat only** (markdown + highlighting, no chart/KPI/form/Mermaid):
 
@@ -391,9 +398,11 @@ Detailed design and reference docs live in [`docs/`](./README.md):
 Clone, install, build, run the static demo:
 
 ```bash
-npm install
-npm run build    # workspace order: chat-messages, chat-input, chat-renderers, chat, apps/demo
-npm run test     # 24 unit tests (pure helpers)
+nvm install
+nvm use
+npm ci
+npm run build    # build packages in dependency order, then the demo
+npm test         # build package dependencies and run all unit tests
 npm run dev      # concurrent watch on all packages + chat-demo dev server (see root `package.json`)
 ```
 

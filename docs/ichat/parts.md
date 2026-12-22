@@ -27,7 +27,17 @@ chat.addMessage({
 });
 ```
 
-While streaming, grow the reasoning and answer parts independently via `updatePart` (give them fixed ids, e.g. `reasoning` / `body`). **Mark the reasoning part `'complete'` as soon as its stream ends** — typically when the first answer token arrives — so the thinking block auto-collapses and becomes expandable/collapsible while the answer is still streaming. If you wait until the whole message finishes, the reasoning block stays locked open for the entire response. While a reasoning part is still streaming it cannot be collapsed, so the collapse chevron is hidden until it completes. `run.complete()` then closes out any remaining streaming part.
+While streaming, grow the reasoning and answer parts independently via `updatePart` (give them fixed ids, e.g. `reasoning` / `body`). Mark the reasoning part `'complete'` as soon as its stream ends, typically when the first answer token arrives. `run.complete()` closes out any remaining streaming part.
+
+The default is a lightweight preview: up to three recent lines for a single reasoning part, or three recent/active parts for an Agent process. The preview follows new reasoning at the end; manually expanded details keep the user's reading position. **Users can collapse at any time, including while streaming.** Manual expansion or collapse survives subsequent updates and completion; untouched completed groups collapse automatically. Full details expand inline by default, without a nested vertical scroller.
+
+Adjacent reasoning and tool-call parts share one process header. Text, files, sources, to-dos, and custom parts end the group, so multi-step Agent responses retain their original order. Grouping is a rendering projection only; `parts[]`, stable part ids, and targeted update methods are unchanged. Tool counts show completed/current calls without assuming a total. Errors and pending confirmation remain visible in the header even when collapsed.
+
+The header is the only expand/collapse control. Its chevron points right for an automatic preview or a closed group, and down when the full process is expanded. Compact tool rows use the same right/down convention for their details. There is no footer button. The preview is an excerpt of the collapsed record, so `aria-expanded` describes whether full details are open. Accessible labels use the built-in `reasoning.expand`, `reasoning.collapse`, and `reasoning.showMore` locale strings without visible action text.
+
+Compact tool rows display a status icon and the tool name. In the full process, a row gets a disclosure chevron only when it has arguments, a result, or an error to show. Status text is visually hidden but remains available to screen readers through the built-in locale strings. Pending uses a circle, running a spinner, success a check, failure a cross, confirmation a clock, and cancellation a circle with a minus sign. Tool counts are omitted when there are no running or completed tools.
+
+Process headings, reasoning text, tool names, and counts share `--chat-font-size-sm` (default `0.8125rem`) in both preview and full views.
 
 ```javascript
 // Typical reasoning-then-answer SSE consumption.
@@ -48,7 +58,7 @@ for await (const delta of sse) {
   }
   if (delta.content) {
     if (!reasoningDone) {
-      // First answer token ⇒ reasoning has finished ⇒ make it collapsible now.
+      // First answer token ⇒ reasoning has finished.
       run.updatePart(reasoningId, { status: "complete" });
       reasoningDone = true;
     }
@@ -111,23 +121,24 @@ if (!result.ok) {
 }
 ```
 
-**Human-in-the-loop approval:** set `approval: 'required'` on a `tool-call` part to render Approve / Reject buttons. The card emits the unified `part-action` event (`kind: 'tool-call'`, `action: 'approve'` or `'reject'`); respond by patching the part:
+**Human-in-the-loop approval:** inside messages, `approval: 'required'` displays a passive waiting status. Confirmation copy and buttons belong to the existing composer confirmation flow:
 
 ```javascript
-chat.addEventListener("part-action", (e) => {
-  if (e.detail.kind !== "tool-call") return;
-  const { action, messageId, partId, payload } = e.detail;
-  if (action === "approve") {
-    chat.tryUpdateToolCall(messageId, partId, {
-      approval: "approved",
-      state: "executing",
-    });
-    // …run the tool, then attach the result via tryUpdateToolCall(… { state: 'output-available', result })
-  } else {
-    chat.tryUpdateToolCall(messageId, partId, { approval: "rejected" });
-  }
+const decision = await chat.requestConfirmation({
+  title: "Read inventory?",
+  description: "Read related product inventory for this analysis.",
 });
+chat.tryUpdateToolCall(
+  messageId,
+  partId,
+  decision.confirmed
+    ? { approval: "approved", state: "executing" }
+    : { approval: "rejected", status: "cancelled" },
+);
+// Only execute after approval; then update the tool result.
 ```
+
+The standalone `<i-chat-tool-call>` primitive retains its legacy approval actions. Message process groups use its compact, passive presentation and never duplicate composer confirmation controls.
 
 ## Todos
 

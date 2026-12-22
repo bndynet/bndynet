@@ -83,7 +83,7 @@ registerCodeRenderer(createMermaidRenderer({ theme: "dark" }));
 
 `auto`, `base`, and every official name (`default`, `dark`, `forest`, `neutral`, `neo`, `neo-dark`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`) are accepted. Only `base` applies the `--chat-mermaid-*` / `--chat-*` tokens; official themes supply the full palette, so diagrams will not track the chat chrome unless you pick a compatible theme.
 
-Diagrams use Mermaid 12's defaults — the ELK layout and the `neo` look. Mermaid 12 requires Node.js >= 22.12 to install and an ES2024-capable browser (Safari 17.4+). It is loaded on demand, and falls back to the source code block when it cannot load.
+Diagrams use Mermaid 12's defaults — the ELK layout and the `neo` look. The renderer package requires Node.js 26+ to install; Mermaid 12 requires an ES2024-capable browser (Safari 17.4+). It is loaded on demand, and falls back to the source code block when it cannot load.
 
 All official themes ship inside the same Mermaid bundle: selecting one is a runtime lookup, not a separate download.
 
@@ -116,9 +116,9 @@ Component-specific tokens chain to base tokens. You can override any component t
 | `--chat-assistant-bg`             | `--chat-surface`                                                                               |
 | `--chat-assistant-text`           | `--chat-text`                                                                                  |
 | `--chat-peer-bg`                  | `--chat-surface`                                                                               |
-| `--chat-reasoning-bg`             | `--chat-primary-light`                                                                         |
-| `--chat-reasoning-text`           | `--chat-primary`                                                                               |
-| `--chat-reasoning-border`         | `color-mix(--chat-primary, --chat-border)`                                                     |
+| `--chat-reasoning-bg`             | transparent                                                                                    |
+| `--chat-reasoning-text`           | `--chat-text-secondary`                                                                        |
+| `--chat-reasoning-border`         | `--chat-border`                                                                                |
 | `--chat-panel-bg`                 | `--chat-surface`                                                                               |
 | `--chat-panel-border`             | `color-mix(--chat-border, --chat-surface)`                                                     |
 | `--chat-panel-radius`             | `--chat-radius`                                                                                |
@@ -253,14 +253,18 @@ For **avatar colors**, each role uses two CSS levels only: `--chat-avatar-<role>
 
 ### Colors — Reasoning
 
-| Property                              | Default                   | Description                                                          |
-| ------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
-| `--chat-reasoning-bg`                 | derived                   | Thought summary background (subtle mix of surface + primary)         |
-| `--chat-reasoning-border`             | derived                   | Thought summary border (mix of `--chat-border` and `--chat-primary`) |
-| `--chat-reasoning-text`               | `= --chat-text-secondary` | Thought summary header text                                          |
-| `--chat-reasoning-accent`             | `= --chat-primary`        | Left rail, icon, and thinking dots                                   |
-| `--chat-reasoning-header-hover-bg`    | derived                   | Reasoning header hover overlay                                       |
-| `--chat-reasoning-content-max-height` | `260px`                   | Expanded reasoning body max height before internal scroll            |
+| Property                              | Default                   | Description                                                |
+| ------------------------------------- | ------------------------- | ---------------------------------------------------------- |
+| `--chat-reasoning-bg`                 | transparent               | Process background                                         |
+| `--chat-reasoning-border`             | `= --chat-border`         | Thin rail beside the process body                          |
+| `--chat-reasoning-text`               | `= --chat-text-secondary` | Process header, reasoning body, and compact tool names     |
+| `--chat-reasoning-header-hover-bg`    | derived                   | Reasoning header hover overlay                             |
+| `--chat-reasoning-radius`             | `0`                       | Process header/background corner radius                    |
+| `--chat-reasoning-content-max-height` | `none`                    | Optional maximum height for fully expanded process details |
+
+Process details expand inline by default. Hosts that explicitly set `--chat-reasoning-content-max-height` retain their scrollable height cap for full details; the automatic preview stays capped at three lines/parts.
+
+Process text uses `--chat-text-secondary`. Compact tool status icons and disclosure arrows inherit their surrounding text color. Tool states remain distinct through their icon shapes and animation. Set `--chat-reasoning-text` to override the process text color, or `--chat-tool-text` to override tool text specifically.
 
 ### Colors — Code (design constant)
 

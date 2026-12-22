@@ -1,12 +1,15 @@
 # Progress
 
-Ordered lists with `[status]` prefixes are rendered as vertical progress blocks with step indicators.
+Ordered lists with `[status]` prefixes are rendered as vertical progress blocks with step indicators. When an item has additional content, its title becomes a disclosure control and that content can be expanded or collapsed. Details can contain formatted Markdown, lists, quotes, and code blocks. Items without details do not show a disclosure arrow.
 
 ## Markdown syntax
 
 ```markdown
 1. [done] Collect requirements
 2. [active] Implement API
+
+   The endpoint and response schema are being added.
+
 3. [pending] Write tests
 4. [error] Deploy to staging (rollback triggered)
 5. [skipped] Performance benchmarking
@@ -21,6 +24,20 @@ Supported status keywords (case-insensitive):
 | `error`   | `fail`     |
 | `pending` | `wait`     |
 | `skipped` | `skip`     |
+
+Add a blank line and an indented paragraph below a step to make its supporting details expandable:
+
+```markdown
+<!-- bid:api -->
+
+1. [active] Implement endpoint
+
+   Add the route, validate the request, and return the documented response.
+
+2. [pending] Add tests
+
+   Cover successful requests and validation errors.
+```
 
 ## Block ID (`bid`)
 
@@ -40,7 +57,7 @@ When a message contains multiple progress blocks, add a `<!-- bid:xxx -->` comme
 3. [pending] Promote to production
 ```
 
-The comment is stripped during rendering — it only serves as metadata.
+The comment is stripped during rendering. `bid` identifies the block for live updates.
 
 ## Programmatic status updates
 
