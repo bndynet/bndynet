@@ -409,12 +409,15 @@ npm run dev      # concurrent watch on all packages + chat-demo dev server (see 
 | Script                  | Description                                                       |
 | ----------------------- | ----------------------------------------------------------------- |
 | `npm run build`         | Builds all workspaces in dependency order (ends with `apps/demo`) |
-| `npm run test`          | Runs 24 unit tests for pure helpers                               |
+| `npm run test`          | Runs build-tool and workspace unit tests                          |
+| `npm run test:build`    | Checks isolated package builds and build extensions               |
 | `npm run test:coverage` | Runs tests with Node.js coverage report                           |
 | `npm run dev`           | Watch mode for packages and the Vue demo app (`chat-demo`)        |
 | `npm run start`         | Alias for `npm run dev` (see root `package.json`)                 |
 
 To run **only** the demo app (after a successful `npm run build`): `npm run dev -w chat-demo`. Preview production build: `npm run preview -w chat-demo`.
+
+See [shared package builds](tools/README.md) for package build options and plugin extensions.
 
 Layout:
 
