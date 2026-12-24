@@ -8,6 +8,12 @@ A lightweight charting library with a Web Component (`<i-chart>`) and a simple `
 npm install @bndynet/icharts
 ```
 
+The library requires ECharts **6.1.0 or later within major version 6**;
+ECharts is installed automatically as a dependency. Existing chart methods,
+data formats, and options remain supported. For native ECharts overrides
+and the updated edge-bar layout, see the
+[ECharts 6.1 compatibility notes](./chart-xy.md#echarts-61-compatibility).
+
 ---
 
 ## Quick Start

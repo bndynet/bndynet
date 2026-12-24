@@ -2,6 +2,43 @@
 
 Shared `XYData` shape (aliases: `LineData`, `BarData`, `AreaData`). Options: `XYChartOptions` plus per-type variants.
 
+## ECharts 6.1 compatibility
+
+The dependency now starts at ECharts 6.1.0. Existing icharts chart methods,
+data shapes, axis options, and tooltip callbacks keep their signatures.
+The upgrade includes upstream fixes for time-axis precision, tick alignment,
+dataZoom, and tooltip refresh behavior.
+
+ECharts 6.1 keeps edge shapes such as bars within the plot area by default.
+Numeric/time-axis bars, or category-axis bars with native `boundaryGap: false`,
+can therefore have different widths and positions from ECharts 6.0. To retain
+the old edge layout on a particular axis, set `containShape: false`:
+
+```ts
+createChart(el, 'bar', data, {
+  xAxis: { type: 'value', containShape: false },
+});
+```
+
+Omit `containShape` to use ECharts' current default, or set it to `true` to
+request containment explicitly. Both X and Y axes accept the setting,
+including horizontal bars, race variants, and individual entries in a
+`yAxis` array. It controls series shapes; `grid.containLabel` and the library's
+layout reserves separately control label spacing. Native `options.echarts`
+overrides retain their existing precedence.
+
+If you supply native ECharts options, check these upstream changes:
+
+- The second argument to `echarts.tooltip.valueFormatter` is the original
+  input data index (`rawDataIndex`), rather than the index after dataZoom
+  filtering. The library's `tooltip.formatValue(value, name)` contract is
+  unchanged; its native XY formatter path continues to pass an empty name.
+- Native axis `startValue` no longer implicitly sets the axis minimum. Set
+  both `startValue` and `min` explicitly when relying on the old behavior.
+  This change concerns axis options, not `dataZoom.startValue`.
+
+See the [upstream ECharts 6.1.0 release notes](https://github.com/apache/echarts/releases/tag/6.1.0).
+
 ## Data format (`XYData`)
 
 ```ts
@@ -118,6 +155,7 @@ use one category Y axis and read the first item when given an array.
 | `interval` | Value | Fixed tick spacing in axis units. Takes precedence over the automatic spacing options. |
 | `labelInterval` | Category | Label frequency. `0` shows every label, `1` shows every other label, and `'auto'` adjusts for available space. |
 | `inverse` | All | Reverse the axis direction with `true`. |
+| `containShape` | Cartesian axes | Reserve room for edge shapes such as bars. Omit for ECharts' default; `false` restores the ECharts 6.0 edge-overflow layout. |
 | `show` | All | Show or hide the entire axis, including its name and grid lines. |
 | `axisLine` | All | Show or hide the axis baseline. |
 | `axisTick` | All | Show or hide the major tick marks along the axis. |

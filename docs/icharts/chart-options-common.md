@@ -2,6 +2,11 @@
 
 Cross-cutting `ChartOptions` shared by every chart type. `legend` and `grid` live on chart-specific interfaces — see each chart doc.
 
+The library uses ECharts 6.1 or later within major version 6. Existing
+`tooltip.formatValue(value, name)` callbacks keep their argument contract.
+Consumers using native `echarts.tooltip.valueFormatter` or axis `startValue`
+should review the [ECharts 6.1 compatibility notes](chart-xy.md#echarts-61-compatibility).
+
 ### `ChartOptions` (cross-cutting, base for every chart)
 
 `autoResize` is enabled by default for both `createChart()` and `<i-chart>`.
